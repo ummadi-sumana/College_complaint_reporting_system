@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Departments - CampusCare{% endblock %}
+{% block page_title %}Department Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-2">
+    <div class="row g-4">
+        <!-- Department Table -->
+        <div class="col-lg-8">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4">Campus Departments</h5>
+
+                {% if departments %}
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle mb-0" style="font-size:0.9rem;">
+                        <thead>
+                            <tr>
+                                <th>Department Name</th>
+                                <th>Department Code</th>
+                                <th>Staff Members</th>
+                                <th>Complaints Assigned</th>
+                                <th>Created On</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for dept in departments %}
+                            <tr>
+                                <td class="fw-bold text-dark-emphasis">{{ dept.name }}</td>
+                                <td><code class="small text-secondary">{{ dept.code }}</code></td>
+                                <td>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary px-2 py-1">{{ dept.member_count }} Members</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning bg-opacity-10 text-warning px-2 py-1">{{ dept.complaint_count }} Complaints</span>
+                                </td>
+                                <td><span class="text-muted small">{{ dept.created_at|date:"d M Y" }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fa-solid fa-building-circle-exclamation empty-state-icon"></i>
+                    <h5>No departments added</h5>
+                    <p class="text-muted small">Add a department (e.g. IT, Maintenance) on the right panel to begin routing complaints.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Add Department Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 p-4 shadow-sm border-start border-3 border-primary">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-folder-plus me-2 text-primary"></i>Add Department</h5>
+                <p class="text-muted small mb-4">Define a new department profile inside the campus directory. Staff profiles can then be linked to this department.</p>
+
+                <form method="post" action="">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="id_name" class="form-label fw-semibold small">Department Name *</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                            <div class="text-danger small mt-1">{{ form.name.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_code" class="form-label fw-semibold small">Department Code *</label>
+                        {{ form.code }}
+                        <div class="form-text small">Use a unique uppercase code identifier (e.g., <code>MAINTENANCE</code>, <code>IT_SUPPORT</code>).</div>
+                        {% if form.code.errors %}
+                            <div class="text-danger small mt-1">{{ form.code.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold">Add Department</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

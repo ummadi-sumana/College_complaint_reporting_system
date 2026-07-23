@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+
+{% block title %}Detailed Reports & Analytics - CampusCare{% endblock %}
+{% block page_title %}System Analytics & Reports{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-2">
+    <!-- Header Summary -->
+    <div class="row align-items-center mb-4">
+        <div class="col-sm-8">
+            <h3 class="fw-bold mb-1 text-dark-emphasis">Visual Performance Insights</h3>
+            <p class="text-muted mb-0">Track ticket loads, priority spikes, resolution metrics, and category trends.</p>
+        </div>
+        <div class="col-sm-4 text-sm-end mt-2 mt-sm-0">
+            <a href="{% url 'export_complaints_csv' %}" class="btn btn-primary rounded-pill px-4">
+                <i class="fa-solid fa-file-csv me-2"></i>Export CSV Data
+            </a>
+        </div>
+    </div>
+
+    <!-- Charts Layout Grid -->
+    <div class="row g-4 mb-4">
+        <!-- 1. Category Distribution -->
+        <div class="col-md-6">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-chart-pie me-2 text-primary"></i>Category-Wise Issues</h5>
+                <div style="position: relative; height:300px; width:100%">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 2. Department Assignment Load -->
+        <div class="col-md-6">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-chart-bar me-2 text-success"></i>Department Routing Loads</h5>
+                <div style="position: relative; height:300px; width:100%">
+                    <canvas id="departmentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- 3. Priority Load Distribution -->
+        <div class="col-md-6">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Priority Distribution</h5>
+                <div style="position: relative; height:300px; width:100%">
+                    <canvas id="priorityChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 4. Ticket Status Summary -->
+        <div class="col-md-6">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-list-check me-2 text-info"></i>Current Ticket States</h5>
+                <div style="position: relative; height:300px; width:100%">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Injected Data arrays
+    const catLabels = [{% for item in cat_data %}"{{ item.name }}",{% endfor %}];
+    const catCounts = [{% for item in cat_data %}{{ item.count }},{% endfor %}];
+    
+    const deptLabels = [{% for item in dept_data %}"{{ item.name }}",{% endfor %}];
+    const deptCounts = [{% for item in dept_data %}{{ item.count }},{% endfor %}];
+    
+    const priorityLabels = [{% for item in priority_data %}"{{ item.priority|capfirst }}",{% endfor %}];
+    const priorityCounts = [{% for item in priority_data %}{{ item.count }},{% endfor %}];
+    
+    // Status translation helper list mapping database codes to pretty display values
+    const statusMapping = {
+        'PENDING': 'Pending',
+        'ASSIGNED': 'Assigned',
+        'IN_PROGRESS': 'In Progress',
+        'RESOLVED': 'Resolved',
+        'CLOSED': 'Closed'
+    };
+    
+    const statusLabels = [{% for item in status_data %}statusMapping["{{ item.status }}"] || "{{ item.status }}",{% endfor %}];
+    const statusCounts = [{% for item in status_data %}{{ item.count }},{% endfor %}];
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6366f1', '#ec4899', '#14b8a6', '#06b6d4', '#64748b'];
+        
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const gridColor = isDark ? '#223049' : '#e2e8f0';
+        const labelColor = isDark ? '#cbd5e1' : '#64748b';
+
+        // 1. Category Chart (Doughnut)
+        const ctxCat = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctxCat, {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catCounts,
+                    backgroundColor: colors.slice(0, catLabels.length),
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: labelColor, font: { family: 'Outfit', size: 11 } }
+                    }
+                }
+            }
+        });
+
+        // 2. Department Chart (Bar)
+        const ctxDept = document.getElementById('departmentChart').getContext('2d');
+        new Chart(ctxDept, {
+            type: 'bar',
+            data: {
+                labels: deptLabels,
+                datasets: [{
+                    data: deptCounts,
+                    backgroundColor: '#10b981',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: gridColor },
+                        ticks: { color: labelColor, stepSize: 1 }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: labelColor }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 3. Priority Chart (Pie)
+        const ctxPriority = document.getElementById('priorityChart').getContext('2d');
+        new Chart(ctxPriority, {
+            type: 'pie',
+            data: {
+                labels: priorityLabels,
+                datasets: [{
+                    data: priorityCounts,
+                    backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#64748b'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: labelColor, font: { family: 'Outfit', size: 12 } }
+                    }
+                }
+            }
+        });
+
+        // 4. Status Chart (PolarArea)
+        const ctxStatus = document.getElementById('statusChart').getContext('2d');
+        new Chart(ctxStatus, {
+            type: 'polarArea',
+            data: {
+                labels: statusLabels,
+                datasets: [{
+                    data: statusCounts,
+                    backgroundColor: ['rgba(245, 158, 11, 0.6)', 'rgba(59, 130, 246, 0.6)', 'rgba(139, 92, 246, 0.6)', 'rgba(16, 185, 129, 0.6)', 'rgba(100, 116, 139, 0.6)'],
+                    borderWidth: 1,
+                    borderColor: gridColor
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    r: {
+                        grid: { color: gridColor },
+                        angleLines: { color: gridColor },
+                        ticks: { color: labelColor, backdropColor: 'transparent' }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { color: labelColor, font: { family: 'Outfit', size: 12 } }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

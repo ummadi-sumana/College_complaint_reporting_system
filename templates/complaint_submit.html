@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Report a Problem - CampusCare{% endblock %}
+{% block page_title %}Report a New Problem{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Back link -->
+            <a href="{% url 'dashboard_student' %}" class="btn btn-link text-decoration-none text-muted p-0 mb-4">
+                <i class="fa-solid fa-arrow-left me-2"></i>Back to Dashboard
+            </a>
+
+            <div class="card border-0 shadow-sm p-4">
+                <div class="card-body">
+                    <h4 class="fw-bold mb-2">Complaint Lodge Form</h4>
+                    <p class="text-muted small mb-4">Provide detailed information about the issue. Our administration and department staff will be notified to review and resolve it.</p>
+
+                    <form method="post" enctype="multipart/form-data" class="needs-validation">
+                        {% csrf_token %}
+
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="id_title" class="form-label fw-semibold">Problem Title *</label>
+                            {{ form.title }}
+                            <div class="form-text small">Use a brief, clear summary (e.g. "Broken ceiling fan", "No Wi-Fi signal", "Water leakage from pipe").</div>
+                            {% if form.title.errors %}
+                                <div class="text-danger small mt-1">{{ form.title.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <!-- Category -->
+                            <div class="col-md-6">
+                                <label for="id_category" class="form-label fw-semibold">Category *</label>
+                                {{ form.category }}
+                                {% if form.category.errors %}
+                                    <div class="text-danger small mt-1">{{ form.category.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Priority -->
+                            <div class="col-md-6">
+                                <label for="id_priority" class="form-label fw-semibold">Priority Level *</label>
+                                {{ form.priority }}
+                                <div class="form-text small">Select Low, Medium, High or Emergency based on severity.</div>
+                                {% if form.priority.errors %}
+                                    <div class="text-danger small mt-1">{{ form.priority.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <!-- Location -->
+                            <div class="col-md-6">
+                                <label for="id_location" class="form-label fw-semibold">Campus Location *</label>
+                                {{ form.location }}
+                                <div class="form-text small">Be specific (e.g., "Library 2nd Floor desk 12", "Block C Room 104").</div>
+                                {% if form.location.errors %}
+                                    <div class="text-danger small mt-1">{{ form.location.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Image Evidence -->
+                            <div class="col-md-6">
+                                <label for="id_image" class="form-label fw-semibold">Upload Image Evidence</label>
+                                {{ form.image }}
+                                <div class="form-text small">Attach an image illustrating the issue (optional, max 5MB).</div>
+                                {% if form.image.errors %}
+                                    <div class="text-danger small mt-1">{{ form.image.errors|join:", " }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label for="id_description" class="form-label fw-semibold">Detailed Description *</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                                <div class="text-danger small mt-1">{{ form.description.errors|join:", " }}</div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Anonymous Option -->
+                        <div class="card border border-light-subtle p-3 mb-4 bg-light-subtle">
+                            <div class="form-check form-switch mb-0">
+                                {{ form.is_anonymous }}
+                                <label class="form-check-label fw-semibold" for="id_is_anonymous">
+                                    <i class="fa-solid fa-user-secret text-secondary me-2"></i>Submit Anonymously
+                                </label>
+                                <div class="form-text small ms-1">If enabled, your student profile information (name, ID) will not be visible to staff members. Admins will still maintain system integrity checks.</div>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'dashboard_student' %}" class="btn btn-light px-4 me-md-2 rounded-pill">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-5 rounded-pill fw-semibold shadow-sm">Submit Ticket</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

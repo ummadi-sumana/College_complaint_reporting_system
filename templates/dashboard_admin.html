@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin Dashboard - CampusCare{% endblock %}
+{% block page_title %}Admin Control Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header -->
+    <div class="row align-items-center mb-4">
+        <div class="col-md-8">
+            <h3 class="fw-bold mb-1 text-dark-emphasis">System Administration</h3>
+            <p class="text-muted mb-0">Overview of campus complaints, assignment metrics, and reports.</p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="{% url 'export_complaints_csv' %}" class="btn btn-outline-primary rounded-pill px-4 me-2">
+                <i class="fa-solid fa-file-csv me-2"></i>Export CSV
+            </a>
+            <a href="{% url 'manage_complaints' %}" class="btn btn-primary rounded-pill px-4">
+                <i class="fa-solid fa-gears me-2"></i>Manage Tasks
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="row g-3 mb-5">
+        <div class="col-6 col-lg">
+            <div class="card border-0 p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="p-3 rounded-3 bg-primary-light text-primary me-3 d-none d-sm-block">
+                        <i class="fa-solid fa-clipboard-list fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">{{ total }}</h4>
+                        <span class="text-muted small">Total Lodged</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="p-3 rounded-3 bg-warning-subtle text-warning me-3 d-none d-sm-block" style="background-color: rgba(245, 158, 11, 0.1) !important;">
+                        <i class="fa-solid fa-circle-exclamation fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-warning">{{ pending }}</h4>
+                        <span class="text-muted small">Unassigned</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="p-3 rounded-3 bg-info-subtle text-info me-3 d-none d-sm-block" style="background-color: rgba(139, 92, 246, 0.1) !important; color: #7c3aed !important;">
+                        <i class="fa-solid fa-spinner fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0" style="color: #7c3aed !important;">{{ in_progress }}</h4>
+                        <span class="text-muted small">In Progress</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="p-3 rounded-3 bg-success-subtle text-success me-3 d-none d-sm-block" style="background-color: rgba(16, 185, 129, 0.1) !important;">
+                        <i class="fa-solid fa-circle-check fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-success">{{ resolved }}</h4>
+                        <span class="text-muted small">Resolved</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card border-0 p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="p-3 rounded-3 bg-danger-subtle text-danger me-3 d-none d-sm-block" style="background-color: rgba(239, 68, 68, 0.1) !important;">
+                        <i class="fa-solid fa-triangle-exclamation fa-lg"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0 text-danger">{{ emergency }}</h4>
+                        <span class="text-muted small">Emergency</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4">Category-Wise Distribution</h5>
+                <div style="position: relative; height:280px; width:100%">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4">Department Performance / Load</h5>
+                <div style="position: relative; height:280px; width:100%">
+                    <canvas id="departmentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-0 p-4 shadow-sm">
+                <h5 class="fw-bold mb-4">Monthly Complaint Trends</h5>
+                <div style="position: relative; height:250px; width:100%">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="card border-0 p-4 shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="fw-bold mb-0">Recent Activity Logs</h5>
+            <a href="{% url 'manage_complaints' %}" class="text-primary text-decoration-none fw-semibold small">View All Tasks <i class="fa-solid fa-angle-right ms-1"></i></a>
+        </div>
+
+        {% if recent_complaints %}
+        <div class="table-responsive">
+            <table class="table table-custom align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Complaint ID</th>
+                        <th>Problem Title</th>
+                        <th>Department</th>
+                        <th>Staff Assigned</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Submitted On</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for complaint in recent_complaints %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ complaint.complaint_id }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ complaint.title }}</div>
+                            <span class="small text-muted">
+                                By: {% if complaint.is_anonymous %}Anonymous{% else %}{{ complaint.submitted_by.username }}{% endif %} | {{ complaint.category.name }}
+                            </span>
+                        </td>
+                        <td><span class="small">{{ complaint.assigned_department.name|default:"Unassigned" }}</span></td>
+                        <td><span class="small text-muted">{{ complaint.assigned_staff.get_full_name|default:"Unassigned" }}</span></td>
+                        <td>
+                            <span class="badge-priority priority-{{ complaint.priority|lower }}">
+                                {{ complaint.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge-status status-{{ complaint.status|lower }}">
+                                {{ complaint.get_status_display }}
+                            </span>
+                        </td>
+                        <td><span class="small text-muted">{{ complaint.created_at|date:"d M Y" }}</span></td>
+                        <td class="text-center">
+                            <a href="{% url 'complaint_detail' complaint.complaint_id %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Update / Assign</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fa-regular fa-folder-open empty-state-icon"></i>
+            <h5>No complaints in the system yet</h5>
+            <p class="text-muted small">The database is currently empty of complaints. Run the population seed data script to test.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Inline data injected securely via Django templates
+    const catLabels = [{% for cat in cat_stats %}"{{ cat.name }}",{% endfor %}];
+    const catCounts = [{% for cat in cat_stats %}{{ cat.count }},{% endfor %}];
+    
+    const deptLabels = [{% for dept in dept_stats %}"{{ dept.name }}",{% endfor %}];
+    const deptCounts = [{% for dept in dept_stats %}{{ dept.count }},{% endfor %}];
+    
+    const trendMonths = [{% for item in monthly_data %}"{{ item.month }}",{% endfor %}];
+    const trendCounts = [{% for item in monthly_data %}{{ item.count }},{% endfor %}];
+
+    document.addEventListener("DOMContentLoaded", function() {
+        // Colors palette
+        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6366f1', '#ec4899', '#14b8a6', '#f43f5e', '#a855f7', '#06b6d4', '#64748b'];
+        
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const gridColor = isDark ? '#223049' : '#e2e8f0';
+        const labelColor = isDark ? '#cbd5e1' : '#64748b';
+
+        // 1. Category Chart
+        const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+        new Chart(ctxCategory, {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catCounts,
+                    backgroundColor: colors.slice(0, catLabels.length),
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            color: labelColor,
+                            font: { family: 'Outfit', size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Department Chart
+        const ctxDept = document.getElementById('departmentChart').getContext('2d');
+        new Chart(ctxDept, {
+            type: 'bar',
+            data: {
+                labels: deptLabels,
+                datasets: [{
+                    label: 'Complaints Assigned',
+                    data: deptCounts,
+                    backgroundColor: '#3b82f6',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: gridColor },
+                        ticks: { color: labelColor }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: labelColor }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // 3. Trends Chart
+        const ctxTrends = document.getElementById('trendsChart').getContext('2d');
+        new Chart(ctxTrends, {
+            type: 'line',
+            data: {
+                labels: trendMonths,
+                datasets: [{
+                    label: 'Complaints Count',
+                    data: trendCounts,
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    borderWidth: 3
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: gridColor },
+                        ticks: { color: labelColor, stepSize: 1 }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: labelColor }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Notifications - CampusCare{% endblock %}
+{% block page_title %}My Notifications{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-2">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2 pb-2 border-bottom">
+                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-bell me-2 text-primary"></i>Notification Center</h5>
+                    {% if unread_notifications_count > 0 %}
+                        <a href="{% url 'mark_all_notifications_read' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Mark all as read</a>
+                    {% endif %}
+                </div>
+
+                {% if notifications %}
+                <div class="list-group list-group-flush">
+                    {% for notif in notifications %}
+                    <div class="list-group-item bg-transparent py-3 px-0 border-bottom d-flex align-items-start gap-3 {% if not notif.is_read %}bg-light-subtle rounded-3 p-3 mb-2 border-start border-3 border-primary{% endif %}">
+                        <div class="flex-shrink-0">
+                            <div class="rounded-circle p-2.5 d-flex align-items-center justify-content-center {% if notif.is_read %}bg-secondary-subtle text-secondary{% else %}bg-primary-light text-primary{% endif %}" style="width: 40px; height: 40px;">
+                                <i class="fa-solid fa-bell"></i>
+                            </div>
+                        </div>
+                        <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+                                <p class="mb-1 text-dark-emphasis {% if not notif.is_read %}fw-semibold{% endif %}">{{ notif.message }}</p>
+                                <small class="text-muted">{{ notif.created_at|timesince }} ago</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-3 mt-2">
+                                <a href="{% url 'complaint_detail' notif.complaint.complaint_id %}" class="btn btn-link btn-sm text-primary text-decoration-none p-0 fw-semibold">
+                                    <i class="fa-solid fa-magnifying-glass me-1"></i>Track Complaint
+                                </a>
+                                {% if not notif.is_read %}
+                                    <a href="{% url 'mark_notification_read' notif.id %}" class="btn btn-link btn-sm text-secondary text-decoration-none p-0">
+                                        <i class="fa-solid fa-check me-1"></i>Mark Read
+                                    </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fa-regular fa-bell-slash empty-state-icon"></i>
+                    <h5>No notifications</h5>
+                    <p class="text-muted small">You don't have any notifications right now. System update logs and ticket assignment notices will appear here.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

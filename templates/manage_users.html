@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+
+{% block title %}Manage Users - CampusCare{% endblock %}
+{% block page_title %}User & Staff Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-2">
+    <div class="row g-4">
+        <!-- Left Side: Users Roster -->
+        <div class="col-lg-8">
+            <div class="card border-0 p-4 shadow-sm h-100">
+                <h5 class="fw-bold mb-4">Register Roster</h5>
+
+                <!-- Search and Filter -->
+                <form method="get" action="" class="row g-3 align-items-end mb-4">
+                    <div class="col-sm-6">
+                        <label for="search" class="form-label fw-semibold small">Search Users</label>
+                        <input type="text" name="search" id="search" value="{{ search_query|default:'' }}" class="form-control" placeholder="Search by name, username, ID...">
+                    </div>
+                    <div class="col-sm-3">
+                        <label for="role" class="form-label fw-semibold small">Role</label>
+                        <select name="role" id="role" class="form-select">
+                            <option value="">-- All --</option>
+                            <option value="STUDENT" {% if role_filter == 'STUDENT' %}selected{% endif %}>Student</option>
+                            <option value="STAFF" {% if role_filter == 'STAFF' %}selected{% endif %}>Staff</option>
+                            <option value="ADMIN" {% if role_filter == 'ADMIN' %}selected{% endif %}>Admin</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-magnifying-glass"></i></button>
+                        <a href="{% url 'manage_users' %}" class="btn btn-outline-secondary"><i class="fa-solid fa-arrow-rotate-left"></i></a>
+                    </div>
+                </form>
+
+                {% if profiles %}
+                <div class="table-responsive">
+                    <table class="table table-custom align-middle mb-0" style="font-size:0.9rem;">
+                        <thead>
+                            <tr>
+                                <th>Name / Username</th>
+                                <th>Role</th>
+                                <th>ID Profile</th>
+                                <th>Department</th>
+                                <th>Status</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prof in profiles %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ prof.user.get_full_name|default:prof.user.username }}</div>
+                                    <small class="text-muted">{{ prof.user.email|default:"No email" }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge {% if prof.role == 'ADMIN' %}bg-danger{% elif prof.role == 'STAFF' %}bg-primary{% else %}bg-secondary{% endif %} bg-opacity-10 {% if prof.role == 'ADMIN' %}text-danger{% elif prof.role == 'STAFF' %}text-primary{% else %}text-secondary{% endif %} fw-bold px-2 py-1 small">
+                                        {{ prof.get_role_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if prof.role == 'STUDENT' %}
+                                        <span class="small font-monospace">{{ prof.student_id|default:"-" }}</span>
+                                    {% else %}
+                                        <span class="small font-monospace">{{ prof.staff_id|default:"-" }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="small">{{ prof.department.name|default:"-" }}</span>
+                                </td>
+                                <td>
+                                    {% if prof.user.is_active %}
+                                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-2 py-1 small">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-danger bg-opacity-10 text-danger fw-bold px-2 py-1 small">Deactivated</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if prof.user == user %}
+                                        <span class="text-muted small italic">Logged In</span>
+                                    {% else %}
+                                        <form action="{% url 'toggle_user_status' prof.user.id %}" method="post" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-sm {% if prof.user.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %} rounded-pill px-3">
+                                                {% if prof.user.is_active %}Deactivate{% else %}Activate{% endif %}
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fa-solid fa-users-slash empty-state-icon"></i>
+                    <h5>No users found</h5>
+                    <p class="text-muted small">Try modifying search parameters.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Side: Add Staff Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 p-4 shadow-sm border-start border-3 border-primary">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-user-plus me-2 text-primary"></i>Add Staff / Admin</h5>
+                <p class="text-muted small mb-4">Create accounts for staff members or extra administrators. Make sure passwords match.</p>
+
+                <form method="post" action="">
+                    {% csrf_token %}
+                    <input type="hidden" name="add_staff" value="1">
+
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label fw-semibold small">Username *</label>
+                        {{ form.username }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label fw-semibold small">Email Address *</label>
+                        {{ form.email }}
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label for="id_first_name" class="form-label fw-semibold small">First Name</label>
+                            {{ form.first_name }}
+                        </div>
+                        <div class="col">
+                            <label for="id_last_name" class="form-label fw-semibold small">Last Name</label>
+                            {{ form.last_name }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_role" class="form-label fw-semibold small">System Role *</label>
+                        {{ form.role }}
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col">
+                            <label for="id_staff_id" class="form-label fw-semibold small">Staff ID *</label>
+                            {{ form.staff_id }}
+                        </div>
+                        <div class="col">
+                            <label for="id_mobile" class="form-label fw-semibold small">Mobile</label>
+                            {{ form.mobile }}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_department" class="form-label fw-semibold small">Assigned Department</label>
+                        {{ form.department }}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label fw-semibold small">Account Password *</label>
+                        {{ form.password }}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-semibold">Register User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

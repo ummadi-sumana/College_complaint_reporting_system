@@ -1,0 +1,332 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Complaint Details: {{ complaint.complaint_id }} - CampusCare{% endblock %}
+{% block page_title %}Ticket Tracking #{{ complaint.complaint_id }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 py-2">
+    <!-- Back Button -->
+    <div class="mb-4">
+        {% if user.profile.role == 'STUDENT' %}
+            <a href="{% url 'my_complaints' %}" class="btn btn-outline-secondary rounded-pill px-4 btn-sm">
+                <i class="fa-solid fa-arrow-left me-2"></i>Back to My Complaints
+            </a>
+        {% elif user.profile.role == 'STAFF' %}
+            <a href="{% url 'dashboard_staff' %}" class="btn btn-outline-secondary rounded-pill px-4 btn-sm">
+                <i class="fa-solid fa-arrow-left me-2"></i>Back to Tasks
+            </a>
+        {% else %}
+            <a href="{% url 'manage_complaints' %}" class="btn btn-outline-secondary rounded-pill px-4 btn-sm">
+                <i class="fa-solid fa-arrow-left me-2"></i>Back to Complaints
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="row g-4">
+        <!-- Main Left Column: Details & Timeline -->
+        <div class="col-lg-8">
+            <!-- Ticket Info Card -->
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+                    <div>
+                        <span class="badge-status status-{{ complaint.status|lower }} mb-2 d-inline-block">
+                            {{ complaint.get_status_display }}
+                        </span>
+                        <h3 class="fw-bold mb-1">{{ complaint.title }}</h3>
+                        <p class="text-muted small mb-0">
+                            Category: <strong>{{ complaint.category.name }}</strong> | Location: <strong>{{ complaint.location }}</strong>
+                        </p>
+                    </div>
+                    <div class="text-md-end">
+                        <span class="badge-priority priority-{{ complaint.priority|lower }} d-inline-block">
+                            {{ complaint.get_priority_display }} Priority
+                        </span>
+                        <small class="text-muted d-block mt-2">Opened: {{ complaint.created_at|date:"d M Y, g:i a" }}</small>
+                    </div>
+                </div>
+
+                <hr class="text-muted opacity-25">
+
+                <h6 class="fw-bold text-dark-emphasis mb-2">Description</h6>
+                <p class="text-secondary" style="white-space: pre-wrap;">{{ complaint.description }}</p>
+
+                <!-- Attached image proof -->
+                {% if complaint.image %}
+                <div class="mt-4">
+                    <h6 class="fw-bold text-dark-emphasis mb-3"><i class="fa-solid fa-image me-2"></i>Uploaded Evidence</h6>
+                    <a href="{{ complaint.image.url }}" target="_blank" class="d-inline-block rounded-3 overflow-hidden border shadow-sm" style="max-width: 320px;">
+                        <img src="{{ complaint.image.url }}" alt="Evidence Image" class="img-fluid transition-all" style="max-height: 200px; object-fit: cover;">
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- Resolution proof details -->
+                {% if complaint.resolution_details or complaint.resolution_proof %}
+                <div class="mt-4 p-3 border border-success-subtle rounded-3 bg-success-subtle" style="background-color: rgba(16, 185, 129, 0.05) !important;">
+                    <h6 class="fw-bold text-success mb-2"><i class="fa-solid fa-circle-check me-2"></i>Resolution Proof & Description</h6>
+                    {% if complaint.resolution_details %}
+                        <p class="text-secondary mb-3">{{ complaint.resolution_details }}</p>
+                    {% endif %}
+                    {% if complaint.resolution_proof %}
+                        <a href="{{ complaint.resolution_proof.url }}" target="_blank" class="d-inline-block rounded border shadow-sm" style="max-width: 250px;">
+                            <img src="{{ complaint.resolution_proof.url }}" alt="Resolution Proof" class="img-fluid" style="max-height: 120px; object-fit: cover;">
+                        </a>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Feedback rating panel (For student when resolved) -->
+            {% if user.profile.role == 'STUDENT' and complaint.status == 'RESOLVED' %}
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold text-dark-emphasis mb-2"><i class="fa-solid fa-star-half-stroke me-2"></i>Rate Resolution Performance</h5>
+                <p class="text-muted small mb-3">Please rate how satisfied you are with the resolution of this complaint. Once submitted, this complaint will be marked as Closed.</p>
+                
+                <form method="post" action="">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-block">Select Stars</label>
+                        <div class="rating-stars d-flex gap-2">
+                            <i class="fa-regular fa-star fa-2x" data-value="1"></i>
+                            <i class="fa-regular fa-star fa-2x" data-value="2"></i>
+                            <i class="fa-regular fa-star fa-2x" data-value="3"></i>
+                            <i class="fa-regular fa-star fa-2x" data-value="4"></i>
+                            <i class="fa-regular fa-star fa-2x" data-value="5"></i>
+                        </div>
+                        <input type="hidden" name="rating" id="rating-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_comments" class="form-label fw-semibold">Optional Review Remarks</label>
+                        <textarea name="comments" id="id_comments" rows="3" class="form-control" placeholder="Add comments regarding service quality..."></textarea>
+                    </div>
+                    <button type="submit" name="submit_feedback" class="btn btn-success rounded-pill px-4">Submit & Close Ticket</button>
+                    
+                    <!-- Reopen Trigger Link -->
+                    <button type="button" class="btn btn-outline-danger rounded-pill px-4 ms-2" data-bs-toggle="modal" data-bs-target="#reopenModal">Reopen Issue</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- Feedback rating display (For staff/admin view or closed states) -->
+            {% if complaint.status == 'CLOSED' and complaint.feedback %}
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-star text-warning me-2"></i>Student Rating Feedback</h5>
+                <div class="d-flex align-items-center mb-2">
+                    <div class="text-warning me-3 fs-4">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= complaint.feedback.rating %}
+                                <i class="fa-solid fa-star"></i>
+                            {% else %}
+                                <i class="fa-regular fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                    <span class="fw-semibold">{{ complaint.feedback.rating }}/5 Stars</span>
+                </div>
+                {% if complaint.feedback.comments %}
+                    <p class="text-secondary italic mb-0">"{{ complaint.feedback.comments }}"</p>
+                {% endif %}
+                <small class="text-muted d-block mt-2">Submitted on: {{ complaint.feedback.created_at|date:"d M Y" }}</small>
+                
+                <!-- Student option to reopen even when closed -->
+                {% if user.profile.role == 'STUDENT' %}
+                    <button type="button" class="btn btn-outline-danger rounded-pill btn-sm px-4 mt-3" data-bs-toggle="modal" data-bs-target="#reopenModal">Reopen Issue</button>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <!-- Visual Tracking Status Timeline -->
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-4"><i class="fa-solid fa-route me-2 text-primary"></i>Status Activity & History</h5>
+                
+                {% if history %}
+                <ul class="timeline-track mb-0">
+                    {% for log in history %}
+                    <li class="timeline-item {% if forloop.first or log.status == complaint.status %}active{% endif %}">
+                        <div class="timeline-icon">
+                            {% if log.status == 'PENDING' %}<i class="fa-regular fa-folder"></i>
+                            {% elif log.status == 'ASSIGNED' %}<i class="fa-solid fa-user-check"></i>
+                            {% elif log.status == 'IN_PROGRESS' %}<i class="fa-solid fa-screwdriver-wrench"></i>
+                            {% elif log.status == 'RESOLVED' %}<i class="fa-solid fa-circle-check"></i>
+                            {% else %}<i class="fa-solid fa-lock"></i>
+                            {% endif %}
+                        </div>
+                        <div class="timeline-content">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap mb-1">
+                                <span class="badge-status status-{{ log.status|lower }}">{{ log.get_status_display }}</span>
+                                <small class="text-muted">{{ log.updated_at|date:"d M Y, g:i a" }}</small>
+                            </div>
+                            <small class="text-muted d-block mb-2">Updated By: <strong>{{ log.updated_by.get_full_name|default:log.updated_by.username }}</strong></small>
+                            {% if log.comments %}
+                                <p class="mb-0 text-secondary small" style="white-space: pre-wrap;">{{ log.comments }}</p>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted-custom text-center">No status updates logged.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column: Control Panels, Assignment & QR Code -->
+        <div class="col-lg-4">
+            <!-- Details overview table -->
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold mb-3">Ticket Information</h5>
+                <ul class="list-group list-group-flush" style="font-size:0.9rem;">
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Ticket ID</span>
+                        <strong class="text-dark-emphasis">{{ complaint.complaint_id }}</strong>
+                    </li>
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Category</span>
+                        <strong class="text-dark-emphasis">{{ complaint.category.name }}</strong>
+                    </li>
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Location</span>
+                        <strong class="text-dark-emphasis">{{ complaint.location }}</strong>
+                    </li>
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Priority</span>
+                        <strong class="badge-priority priority-{{ complaint.priority|lower }}">{{ complaint.get_priority_display }}</strong>
+                    </li>
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Department</span>
+                        <strong class="text-dark-emphasis">{{ complaint.assigned_department.name|default:"Unassigned" }}</strong>
+                    </li>
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Assigned Staff</span>
+                        <strong class="text-dark-emphasis">{{ complaint.assigned_staff.get_full_name|default:"Unassigned" }}</strong>
+                    </li>
+                    <li class="list-group-item bg-transparent px-0 d-flex justify-content-between">
+                        <span class="text-muted">Submitted By</span>
+                        <strong class="text-dark-emphasis">
+                            {% if complaint.is_anonymous %}
+                                Anonymous Student
+                            {% else %}
+                                {{ complaint.submitted_by.get_full_name|default:complaint.submitted_by.username }}
+                            {% endif %}
+                        </strong>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Staff Status updates Form Panel -->
+            {% if status_form and complaint.status != 'CLOSED' %}
+            <div class="card border-0 shadow-sm p-4 mb-4 border-start border-3 border-primary">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Update Task Status</h5>
+                
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_status" class="form-label fw-semibold small">Complaint Status</label>
+                        {{ status_form.status }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_comments" class="form-label fw-semibold small">Comments / Notes</label>
+                        {{ status_form.comments }}
+                    </div>
+                    <div class="mb-3" id="proof-field-container">
+                        <label for="id_resolution_proof" class="form-label fw-semibold small">Resolution Proof (Image)</label>
+                        {{ status_form.resolution_proof }}
+                        <div class="form-text small">Required only when marking as Resolved.</div>
+                    </div>
+                    <button type="submit" name="update_status" class="btn btn-primary w-100 rounded-pill mt-2">Log Status Update</button>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- Admin Assignment Form Panel -->
+            {% if assign_form and user.profile.role == 'ADMIN' %}
+            <div class="card border-0 shadow-sm p-4 mb-4 border-start border-3 border-danger">
+                <h5 class="fw-bold mb-3"><i class="fa-solid fa-people-arrows me-2 text-danger"></i>Route & Assign Ticket</h5>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_assigned_department" class="form-label fw-semibold small">Department Assignment</label>
+                        {{ assign_form.assigned_department }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_assigned_staff" class="form-label fw-semibold small">Staff member</label>
+                        {{ assign_form.assigned_staff }}
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_priority" class="form-label fw-semibold small">Change Priority Level</label>
+                        {{ assign_form.priority }}
+                    </div>
+                    <button type="submit" name="update_assignment" class="btn btn-danger w-100 rounded-pill mt-2">Update Routing</button>
+                </form>
+            </div>
+            
+            <!-- Delete Ticket Action for Admin -->
+            <div class="card border-0 shadow-sm p-4 mb-4">
+                <h5 class="fw-bold mb-2 text-danger small">Danger Zone</h5>
+                <p class="text-muted small">Delete this complaint ticket from system archives permanently. This action is irreversible.</p>
+                <a href="{% url 'delete_complaint' complaint.complaint_id %}" class="btn btn-outline-danger btn-sm rounded-pill w-100">Delete Complaint</a>
+            </div>
+            {% endif %}
+
+            <!-- QR Code Card -->
+            <div class="card border-0 shadow-sm p-4 text-center">
+                <h6 class="fw-bold text-dark-emphasis mb-3"><i class="fa-solid fa-qrcode me-2 text-primary"></i>QR Code Tracking</h6>
+                <div id="qrcode" class="mx-auto bg-white p-2 rounded border" data-qr-text="{{ request.build_absolute_uri }}"></div>
+                <div class="form-text small mt-3">Scan QR code from any smartphone to view tracking details page.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reopen Modal Dialog -->
+<div class="modal fade" id="reopenModal" tabindex="-1" aria-labelledby="reopenModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="reopenModalLabel">Reopen Complaint Ticket</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'reopen_complaint' complaint.complaint_id %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body py-4">
+                    <p class="text-muted small mb-3">If you feel the issue is not properly fixed, you can reopen it. The ticket will go back to the assigned staff member for review.</p>
+                    <div class="mb-3">
+                        <label for="reopen_reason" class="form-label fw-semibold small">Reason for Reopening *</label>
+                        <textarea name="reopen_reason" id="reopen_reason" rows="3" required class="form-control" placeholder="Explain why the solution was unsatisfactory..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger rounded-pill px-4">Reopen Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Only show proof upload field if Resolved is selected in the status update form
+        const statusSelect = document.querySelector("select[name='status']");
+        const proofField = document.getElementById("proof-field-container");
+        
+        if (statusSelect && proofField) {
+            function toggleProofField() {
+                if (statusSelect.value === 'RESOLVED') {
+                    proofField.style.display = 'block';
+                } else {
+                    proofField.style.display = 'none';
+                }
+            }
+            // run on load
+            toggleProofField();
+            // listener
+            statusSelect.addEventListener("change", toggleProofField);
+        }
+    });
+</script>
+{% endblock %}

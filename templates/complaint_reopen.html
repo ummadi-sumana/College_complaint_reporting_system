@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Reopen Complaint - CampusCare{% endblock %}
+{% block page_title %}Reopen Ticket #{{ complaint.complaint_id }}{% endblock %}
+
+{% block content %}
+<div class="container py-2">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-7">
+            <!-- Back to ticket -->
+            <a href="{% url 'complaint_detail' complaint.complaint_id %}" class="btn btn-link text-decoration-none text-muted p-0 mb-4">
+                <i class="fa-solid fa-arrow-left me-2"></i>Back to Ticket Details
+            </a>
+
+            <div class="card border-0 shadow-sm p-4">
+                <div class="card-body">
+                    <h4 class="fw-bold text-danger mb-2"><i class="fa-solid fa-circle-exclamation me-2"></i>Reopen Ticket</h4>
+                    <p class="text-muted small mb-4">If this complaint was not resolved satisfactorily, you can reopen it. Please explain the ongoing issue in detail so staff can look into it again.</p>
+                    
+                    <form method="post" action="{% url 'reopen_complaint' complaint.complaint_id %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small">Original Title</label>
+                            <input type="text" class="form-control" value="{{ complaint.title }}" disabled>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small">Previous Resolution Description</label>
+                            <blockquote class="bg-body-secondary p-3 rounded text-secondary mb-0 small" style="border-left: 3px solid var(--primary-color);">
+                                {{ complaint.resolution_details|default:"No description details provided." }}
+                            </blockquote>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label for="reopen_reason" class="form-label fw-semibold">Reason for Reopening *</label>
+                            <textarea name="reopen_reason" id="reopen_reason" rows="4" required class="form-control" placeholder="Specify what was incomplete or remains broken..."></textarea>
+                        </div>
+                        
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'complaint_detail' complaint.complaint_id %}" class="btn btn-light px-4 me-md-2 rounded-pill">Cancel</a>
+                            <button type="submit" class="btn btn-danger px-5 rounded-pill fw-semibold shadow-sm">Confirm Reopen</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
